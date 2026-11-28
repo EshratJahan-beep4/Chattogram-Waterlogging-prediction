@@ -26,9 +26,9 @@ Project Documents:-
 
 
 Team Members:-
- Name: Eshrat Jahan. ID-233031312.
- Name: Samia Zaman.  ID-233005812.
- Name: Nafisha Tafannum. ID-233018112.
+ Name: Eshrat Jahan, ID-233031312.
+ Name: Samia Zaman,  ID-233005812.
+ Name: Nafisha Tafannum, ID-233018112.
  
 
 Project Goal:-
