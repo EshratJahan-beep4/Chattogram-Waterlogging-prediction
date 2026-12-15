@@ -70,7 +70,6 @@ for key, value in defaults.items():
 # -----------------------------------
 # LOCATION SEARCH FUNCTION
 # -----------------------------------
-
 def find_location(location_query):
 
     geo_url = (
@@ -84,102 +83,45 @@ def find_location(location_query):
         "format": "json"
     }
 
+    headers = {
+        "User-Agent": "ChattogramWaterloggingStudentProject/1.0"
+    }
+
     geo_response = requests.get(
         geo_url,
         params=geo_params,
+        headers=headers,
         timeout=30
     )
 
     geo_response.raise_for_status()
 
-    geo_data = geo_response.json()
+    try:
+        geo_data = geo_response.json()
+    except requests.exceptions.JSONDecodeError:
+        raise ValueError(
+            "Open-Meteo returned an invalid response. "
+            "Please try again."
+        )
 
     results = geo_data.get("results", [])
+
+    if not results:
+        return None
+
+    # Find Chattogram locations in Bangladesh
 
     chattogram_results = [
         item for item in results
         if item.get("country_code") == "BD"
-        and any(
-            word in str(item.get("admin1", "")).lower()
-            for word in ["chattogram", "chittagong"]
+        and (
+            "chattogram" in str(item.get("admin1", "")).lower()
+            or "chittagong" in str(item.get("admin1", "")).lower()
         )
     ]
 
     if chattogram_results:
         return chattogram_results[0]
-
-    # Fallback: OpenStreetMap Nominatim
-
-    nominatim_url = (
-        "https://nominatim.openstreetmap.org/search"
-    )
-
-    search_text = location_query.strip()
-
-    if (
-        "chattogram" not in search_text.lower()
-        and "chittagong" not in search_text.lower()
-    ):
-        search_text += ", Chattogram, Bangladesh"
-
-    nominatim_params = {
-        "q": search_text,
-        "format": "jsonv2",
-        "addressdetails": 1,
-        "limit": 5,
-        "countrycodes": "bd"
-    }
-
-    nominatim_headers = {
-        "User-Agent": (
-            "ChattogramWaterloggingStudentProject/1.0"
-        )
-    }
-
-    nominatim_response = requests.get(
-        nominatim_url,
-        params=nominatim_params,
-        headers=nominatim_headers,
-        timeout=30
-    )
-
-    nominatim_response.raise_for_status()
-
-    nominatim_results = nominatim_response.json()
-
-    for item in nominatim_results:
-
-        address = item.get("address", {})
-
-        location_details = (
-            item.get("display_name", "")
-            + " "
-            + str(address)
-        ).lower()
-
-        if (
-            "chattogram" in location_details
-            or "chittagong" in location_details
-        ):
-
-            return {
-                "latitude": float(item["lat"]),
-                "longitude": float(item["lon"]),
-                "name": item.get(
-                    "name",
-                    item.get(
-                        "display_name", ""
-                    ).split(",")[0]
-                ),
-                "admin1": (
-                    address.get("state")
-                    or address.get("county")
-                    or "Chattogram"
-                ),
-                "country": address.get(
-                    "country", "Bangladesh"
-                )
-            }
 
     return None
 
