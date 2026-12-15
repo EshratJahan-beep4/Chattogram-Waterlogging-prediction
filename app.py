@@ -28,6 +28,7 @@ def load_files():
     data = pd.read_csv("chattogram_rainfall_dataset.csv")
     return model, thresholds, data
 
+
 model, thresholds, data = load_files()
 
 st.title("🌧️ Smart Waterlogging Prediction System")
@@ -72,8 +73,9 @@ for key, value in defaults.items():
 
 def find_location(location_query):
 
-    # First method: Open-Meteo Geocoding
-    geo_url = "https://geocoding-api.open-meteo.com/v1/search"
+    geo_url = (
+        "https://geocoding-api.open-meteo.com/v1/search"
+    )
 
     geo_params = {
         "name": location_query,
@@ -85,7 +87,7 @@ def find_location(location_query):
     geo_response = requests.get(
         geo_url,
         params=geo_params,
-        timeout=20
+        timeout=30
     )
 
     geo_response.raise_for_status()
@@ -106,7 +108,8 @@ def find_location(location_query):
     if chattogram_results:
         return chattogram_results[0]
 
-    # Second method: OpenStreetMap Nominatim
+    # Fallback: OpenStreetMap Nominatim
+
     nominatim_url = (
         "https://nominatim.openstreetmap.org/search"
     )
@@ -128,14 +131,16 @@ def find_location(location_query):
     }
 
     nominatim_headers = {
-        "User-Agent": "ChattogramWaterloggingStudentProject/1.0"
+        "User-Agent": (
+            "ChattogramWaterloggingStudentProject/1.0"
+        )
     }
 
     nominatim_response = requests.get(
         nominatim_url,
         params=nominatim_params,
         headers=nominatim_headers,
-        timeout=20
+        timeout=30
     )
 
     nominatim_response.raise_for_status()
@@ -162,7 +167,9 @@ def find_location(location_query):
                 "longitude": float(item["lon"]),
                 "name": item.get(
                     "name",
-                    item.get("display_name", "").split(",")[0]
+                    item.get(
+                        "display_name", ""
+                    ).split(",")[0]
                 ),
                 "admin1": (
                     address.get("state")
@@ -200,7 +207,11 @@ if st.button("🔍 Search Location & Get Weather"):
 
     else:
 
+        api_step = "Location search"
+
         try:
+
+            # Find location
 
             selected_location = find_location(location_query)
 
@@ -235,6 +246,8 @@ if st.button("🔍 Search Location & Get Weather"):
                 # GET WEATHER INFORMATION
                 # -----------------------------------
 
+                api_step = "Weather data request"
+
                 weather_url = (
                     "https://api.open-meteo.com/v1/forecast"
                 )
@@ -257,7 +270,7 @@ if st.button("🔍 Search Location & Get Weather"):
                 weather_response = requests.get(
                     weather_url,
                     params=weather_params,
-                    timeout=20
+                    timeout=30
                 )
 
                 weather_response.raise_for_status()
@@ -355,15 +368,30 @@ if st.button("🔍 Search Location & Get Weather"):
         except requests.exceptions.RequestException as error:
 
             st.error(
-                "Could not connect to the location or weather "
-                "service. Please try again."
+                f"Connection failed during: {api_step}"
             )
 
-            st.caption(str(error))
+            st.error(
+                f"Error details: {str(error)}"
+            )
+
+            st.exception(error)
+
+        except (KeyError, TypeError, ValueError) as error:
+
+            st.error(
+                "Invalid or incomplete API response."
+            )
+
+            st.error(f"Error details: {str(error)}")
 
         except Exception as error:
 
-            st.error(f"Something went wrong: {error}")
+            st.error(
+                f"Something went wrong: {str(error)}"
+            )
+
+            st.exception(error)
 
 
 # -----------------------------------
@@ -540,7 +568,6 @@ if st.session_state.weather_loaded:
 
         st.session_state.probabilities = probabilities
 
-        # Update the page to show the result and risk marker
         st.rerun()
 
     # -----------------------------------
